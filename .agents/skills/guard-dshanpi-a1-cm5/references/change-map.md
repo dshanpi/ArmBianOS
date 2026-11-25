@@ -11,7 +11,7 @@
 - `patch/u-boot/legacy/u-boot-radxa-rk35xx/board_dshanpi-a1/u-boot-add-dshanpi-a1-rk3576-dts.patch`
 - `patch/u-boot/legacy/u-boot-radxa-rk35xx/defconfig/dshanpi-a1-rk3576_defconfig`
 
-2026-10-29 上游 rebase 将祖先检查映射到 `5d7f1a8f1706edde9f2df67e40fff0568bf6bfd7`。
+`v26.11.0-trunk.140` 上的祖先检查使用 `347cd0f1f7c522cf69e3e19bd3fdc09fa9e8a6f2`。
 以上四文件与原基线逐字一致；原提交保留在 `backup/pre-rebase-20261029` 历史中。
 映射仅适配 Git 历史，不代表新框架通过构建或实板验收。
 

@@ -11,7 +11,7 @@ repo=${2:-}
 artifact=${3:-}
 # Rebase mapping of original A1 baseline 9a3ce1500ea7d149dabd64247afea21cde920ed9.
 # The four protected files are byte-identical; this is not new hardware evidence.
-baseline=${DSHANPI_A1_BASELINE:-5d7f1a8f1706edde9f2df67e40fff0568bf6bfd7}
+baseline=${DSHANPI_A1_BASELINE:-347cd0f1f7c522cf69e3e19bd3fdc09fa9e8a6f2}
 failures=0
 
 pass() { printf '[PASS] %s\n' "$1"; }
