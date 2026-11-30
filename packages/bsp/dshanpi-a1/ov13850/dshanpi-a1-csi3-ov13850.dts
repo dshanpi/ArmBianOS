@@ -1,0 +1,30 @@
+/dts-v1/;
+/plugin/;
+&imx415_0 { status = "disabled"; };
+&i2c3 {
+    #address-cells = <1>;
+    #size-cells = <0>;
+    camera@10 {
+        compatible = "ovti,ov13850";
+        reg = <0x10>;
+        status = "okay";
+        clocks = <&cru 0x3a>;
+        clock-names = "xvclk";
+        pinctrl-names = "default";
+        pinctrl-0 = <&cam_clk2m0_clk2>;
+        power-domains = <&power 0x0f>;
+        pwdn-gpios = <&gpio3 22 0>;
+        reset-gpios = <&gpio3 21 1>;
+        rockchip,camera-module-index = <1>;
+        rockchip,camera-module-facing = "front";
+        rockchip,camera-module-name = "ZC-OV13850R2A-V1";
+        rockchip,camera-module-lens-name = "Largan-50064B31";
+        port {
+            a1_ov13850_out: endpoint {
+                remote-endpoint = <&mipi_in_ucam3>;
+                data-lanes = <1 2 3 4>;
+            };
+        };
+    };
+};
+&mipi_in_ucam3 { remote-endpoint = <&a1_ov13850_out>; data-lanes = <1 2 3 4>; };
