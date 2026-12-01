@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+n=0
+while [ "$n" -lt 8 ]; do
+    if [ -c /dev/v4l/by-path/platform-rkisp-vir0-video-index0 ] &&
+       [ -c /dev/v4l/by-path/platform-rkisp-vir1-video-index0 ] &&
+       [ -c /dev/v4l/by-path/platform-rkisp-vir3-video-index0 ]; then break; fi
+    n=$((n+1)); sleep 1
+done
+printf 'Y\n' > /sys/module/video_rkisp/parameters/rdbk_auto

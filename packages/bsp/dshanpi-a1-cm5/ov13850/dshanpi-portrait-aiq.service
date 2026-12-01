@@ -1,0 +1,14 @@
+[Unit]
+Description=DShanPi CM5 portrait capture ISP
+Conflicts=rkaiq_3A.service
+After=rkaiq_3A.service
+
+[Service]
+Type=simple
+Environment=LD_LIBRARY_PATH=/usr/lib/dshanpi-cm5-ov13850
+Environment=RKAIQ_REINIT_ON_STOP=1
+Environment=CM5_KERNEL_READBACK=1
+Environment=normal_no_read_back=1
+ExecStartPre=/usr/lib/dshanpi-cm5-ov13850/prepare-isp
+ExecStart=/usr/lib/dshanpi-cm5-ov13850/rkaiq_3A_server
+BindReadOnlyPaths=/usr/lib/dshanpi-cm5-ov13850/portrait.json:/etc/iqfiles/ov13850_ZC-OV13850R2A-V1_Largan-50064B31.json

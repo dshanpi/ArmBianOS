@@ -29,3 +29,11 @@ function post_repo_customize_image__z_dshanpi_cm5_camera_install() {
 
 	chroot_sdcard rm "/tmp/$(basename "$deb_file")"
 }
+
+# Keep the first interactive account setup usable before network configuration.
+function post_post_debootstrap_tweaks__250_dshanpi_cm5_firstlogin_defaults() {
+	local marker="${SDCARD:?}/root/.not_logged_in_yet"
+	if [[ -f "$marker" && ! -s "$marker" ]]; then
+		printf '%s\n' SET_LANG_BASED_ON_LOCATION=n PRESET_LOCALE=Skip PRESET_CONNECT_WIRELESS=n > "$marker"
+	fi
+}
