@@ -1,0 +1,183 @@
+#!/usr/bin/python3
+"""Capture a native CM5 OV13850 still and restore the preview graph."""
+import os
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import gi
+gi.require_version("Gst", "1.0")
+from gi.repository import Gst
+
+SERVICE = "rkaiq_3A.service"
+PREVIEW = (2112, 1568)
+NATIVE = (4224, 3136)
+
+
+def read(*cmd):
+    return subprocess.check_output(cmd, text=True)
+
+
+def run(*cmd):
+    subprocess.run(cmd, check=True)
+
+
+class Camera:
+    def __init__(self, index):
+        self.driver = f"rkisp-vir{index}"
+        self.node = f"/dev/v4l/by-path/platform-{self.driver}-video-index0"
+        model = "rkcif-mipi-lvds" + ("" if index == 0 else str(index))
+        self.cif = self.isp = self.sensor = None
+        for media in sorted(Path("/dev").glob("media[0-9]*")):
+            graph = read("media-ctl", "-d", str(media), "-p")
+            if re.search(rf"^driver\s+{self.driver}$", graph, re.M):
+                self.isp = str(media)
+            if re.search(rf"^model\s+{model}$", graph, re.M):
+                matches = re.findall(r"^- entity \d+: (m\d+_[bf]_ov13850 \d+-0010) \(", graph, re.M)
+                if len(matches) == 1:
+                    self.cif = str(media)
+                    self.sensor = f'"{matches[0]}":0'
+        if not self.cif or not self.isp or not Path(self.node).is_char_device():
+            raise RuntimeError(f"OV13850 graph for CSI{index} is unavailable")
+
+    def pads(self):
+        return [(self.cif, self.sensor, "SBGGR10_1X10"),
+                (self.isp, '"rkisp-isp-subdev":0', "SBGGR10_1X10"),
+                (self.isp, '"rkisp-isp-subdev":2', "YUYV8_2X8")]
+
+    def check(self, geometry):
+        width, height = geometry
+        size = f"{width}x{height}"
+        for media, pad, fmt in self.pads():
+            info = read("media-ctl", "-d", media, "--get-v4l2", pad)
+            if f"fmt:{fmt}/{size}" not in info or (media == self.isp and f"crop:(0,0)/{size}" not in info):
+                raise RuntimeError(f"Unexpected geometry on {pad}; expected {size}")
+        fmt = read("v4l2-ctl", "-d", self.node, "--get-fmt-video")
+        crop = read("v4l2-ctl", "-d", self.node, "--get-selection=target=crop")
+        rect = re.search(r"Left\s+(-?\d+),\s*Top\s+(-?\d+),\s*Width\s+(\d+),\s*Height\s+(\d+)", crop)
+        pixel = re.search(r"Pixel Format\s*:\s*'(N[VM]12)'", fmt)
+        if (not rect or tuple(map(int, rect.groups())) != (0, 0, width, height)
+                or not re.search(rf"Width/Height\s*:\s*{width}\s*/\s*{height}\b", fmt) or not pixel):
+            raise RuntimeError(f"Expected uncropped NV12/NM12 mainpath at {size}")
+        return pixel[1]
+
+    def set_mode(self, geometry, pixel):
+        w, h = geometry
+        for media, pad, fmt in self.pads():
+            crop = f" crop:(0,0)/{w}x{h}" if media == self.isp else ""
+            run("media-ctl", "-d", media, "-V", f"{pad} [fmt:{fmt}/{w}x{h}{crop}]")
+        run("v4l2-ctl", "-d", self.node, f"--set-fmt-video=width={w},height={h},pixelformat={pixel}")
+        run("v4l2-ctl", "-d", self.node, f"--set-selection=target=crop,left=0,top=0,width={w},height={h}")
+        if self.check(geometry) != pixel:
+            raise RuntimeError(f"Driver did not select {pixel}")
+
+    def check_native_stream(self):
+        w, h = NATIVE
+        status = Path("/proc", self.driver).read_text()
+        if not any(line.startswith("Input ") and f"Size:{w}x{h}" in line for line in status.splitlines()):
+            raise RuntimeError("Sensor input did not switch to native resolution")
+        if not any(line.startswith("Output ") and f"Dcrop(0,0|{w}x{h})" in line for line in status.splitlines()):
+            raise RuntimeError("ISP did not confirm uncropped native output")
+
+    def capture(self):
+        w, h = NATIVE
+        pipe = Gst.parse_launch(f"v4l2src device={self.node} io-mode=mmap ! "
+                                f"video/x-raw,format=NV12,width={w},height={h} ! "
+                                "jpegenc quality=95 ! appsink name=frames max-buffers=2 drop=true sync=false")
+        try:
+            if pipe.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
+                raise RuntimeError("Cannot start native capture")
+            sink = pipe.get_by_name("frames")
+            for _ in range(50):
+                sample = sink.emit("try-pull-sample", 5 * Gst.SECOND)
+                if sample is None:
+                    raise RuntimeError("Timed out waiting for a native frame")
+            self.check_native_stream()
+            buf = sample.get_buffer()
+            data = buf.extract_dup(0, buf.get_size())
+            if not data.startswith(b"\xff\xd8") or not data.endswith(b"\xff\xd9"):
+                raise RuntimeError("Incomplete JPEG")
+            return data
+        finally:
+            pipe.set_state(Gst.State.NULL)
+
+
+def check_idle(admin):
+    # The RKAIQ server itself keeps some CIF capture nodes open when idle.
+    pid = int(read("systemctl", "show", SERVICE, "-p", "MainPID", "--value"))
+    nodes = []
+    for entry in Path("/sys/class/video4linux").glob("video*/name"):
+        name = entry.read_text().strip()
+        if name.startswith(("stream_cif_", "rkcif_scale", "rkcif_tools")) or name in (
+                "rkisp_mainpath", "rkisp_selfpath", "rkisp_ldcpath", "rkisp_iqtool"):
+            nodes.append("/dev/" + entry.parent.name)
+    result = subprocess.run([*admin, "/usr/bin/fuser", *nodes], capture_output=True, text=True)
+    if result.returncode not in (0, 1):
+        raise RuntimeError("Cannot check camera users")
+    if any(int(owner) != pid for owner in result.stdout.split()):
+        raise RuntimeError("A camera is busy; close other captures and previews first")
+
+
+def photograph(camera, portrait=False):
+    session = "dshanpi-portrait-aiq.service" if portrait else SERVICE
+    prev = camera.check(PREVIEW)
+    run("systemctl", "is-active", "--quiet", SERVICE)
+    admin = []
+    if os.geteuid():
+        run("/usr/bin/sudo", "-v")
+        admin = ["/usr/bin/sudo", "-n"]
+    check_idle(admin)
+    def service(action, unit=SERVICE):
+        run(*admin, "/usr/bin/systemctl", action, unit)
+    try:
+        service("stop")
+        camera.set_mode(NATIVE, "NM12")
+        service("start", session)
+        if portrait:
+            from portrait_capture import capture
+            return capture(camera, NATIVE)
+        return camera.capture()
+    finally:
+        previous = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGHUP, signal.SIGINT, signal.SIGTERM})
+        try:
+            try:
+                service("stop", session)
+                camera.set_mode(PREVIEW, prev)
+            finally:
+                service("start")
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, previous)
+
+
+def interrupted(signum, frame):
+    raise InterruptedError(f"Capture interrupted by signal {signum}")
+
+
+def main():
+    portrait = len(sys.argv) == 4 and sys.argv[3] == "--portrait"
+    if (len(sys.argv) != 3 and not portrait) or sys.argv[1] not in ("0", "1", "3"):
+        raise ValueError("Use dshanpi-capture --full CSI0|CSI1|CSI3 [output.jpg]")
+    os.environ["LC_ALL"] = "C"
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, interrupted)
+    Gst.init(None)
+    camera = Camera(int(sys.argv[1]))
+    out = Path(sys.argv[2])
+    with tempfile.NamedTemporaryFile(dir=out.parent, prefix=".dshanpi-capture-", delete=False) as f:
+        tmp = Path(f.name)
+    try:
+        tmp.write_bytes(photograph(camera, portrait))
+        os.replace(tmp, out)
+    finally:
+        tmp.unlink(missing_ok=True)
+    print(out.absolute())
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
+        sys.exit(str(exc))

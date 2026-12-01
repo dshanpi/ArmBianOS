@@ -129,3 +129,5 @@ The CM5 port is intentionally isolated from the original A1. Its board file sele
 Run the source gate before editing, build with `BOARD=dshanpi-a1-cm5 BRANCH=vendor RELEASE=noble`, and use a unique `REVISION` for publishable packages. Official builds receive exact prebuilt dspi-config, repository-client, and release-meta packages from `dshanpi-build`. Verify the checksum and inspect the raw image read-only with `inspect-cm5-image.sh`; then complete the physical-board test matrix.
 
 The 2026-09-29 software baseline (`25.11.0-trunk.20260929.1`, build UUID `ac3a9d65-53fd-4fde-95a5-eecb5cffc41b`) passed the complete image build, checksum/read-only image audit, and radio/camera payload checks. The former in-repository APT experiment has been superseded by `dshanpi-build`; physical-board validation remains outstanding.
+
+[Three-port OV13850 capture and GStreamer examples](ov13850-capture.md)

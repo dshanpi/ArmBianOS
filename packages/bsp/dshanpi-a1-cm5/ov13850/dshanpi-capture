@@ -1,0 +1,62 @@
+#!/bin/sh
+set -eu
+
+usage() {
+    echo 'Usage: dshanpi-capture --list | dshanpi-capture [--full|--portrait] CSI0|CSI1|CSI3 [output.jpg]'
+    echo '  --full  4224x3136 still; briefly switches the shared ISP (sudo may prompt)'
+    echo '  --portrait  4224x3136 still with motion-aware five-frame noise reduction (sudo may prompt)'
+}
+
+select_port() {
+    case "$1" in
+        CSI0|csi0) port=CSI0; index=0 ;;
+        CSI1|csi1) port=CSI1; index=1 ;;
+        CSI3|csi3) port=CSI3; index=3 ;;
+        *) usage >&2; return 2 ;;
+    esac
+    node="/dev/v4l/by-path/platform-rkisp-vir${index}-video-index0"
+}
+
+if [ "$#" -eq 1 ]; then
+    case "$1" in
+        --list)
+            printf '%-6s %-50s %s\n' PORT BY-PATH DEVICE
+            for name in CSI0 CSI1 CSI3; do
+                select_port "$name"
+                if [ -c "$node" ]; then actual=$(readlink -f "$node"); else actual=unavailable; fi
+                printf '%-6s %-50s %s\n' "$port" "$node" "$actual"
+            done
+            exit 0 ;;
+        --help) usage; exit 0 ;;
+    esac
+fi
+mode=normal
+case "${1:-}" in
+    --full) mode=full; shift ;;
+    --portrait) mode=portrait; shift ;;
+esac
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then usage >&2; exit 2; fi
+select_port "$1"
+[ -c "$node" ] || { echo "$port: missing $node" >&2; exit 1; }
+out=${2:-"$PWD/OV13850-$port-$(date +%Y%m%d-%H%M%S).jpg"}
+[ ! -d "$out" ] || { echo "Output is a directory: $out" >&2; exit 1; }
+runtime=/usr/lib/dshanpi-cm5-ov13850
+exec 9<"$runtime"
+if [ "$mode" != normal ]; then
+    flock -n -x 9 || { echo "A camera capture is busy" >&2; exit 1; }
+    if [ "$#" -eq 1 ]; then out="$PWD/OV13850-$port-$mode-$(date +%Y%m%d-%H%M%S).jpg"; fi
+    if [ "$mode" = portrait ]; then exec "$runtime/native-still" "$index" "$out" --portrait; fi
+    exec "$runtime/native-still" "$index" "$out"
+fi
+flock -n -s 9 || { echo "Full-resolution capture in progress" >&2; exit 1; }
+# Use one fixed filename so only the last JPEG survives the exposure warm-up.
+tmp=$(mktemp -- "$(dirname -- "$out")/.dshanpi-capture-XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+timeout 40 gst-launch-1.0 -q v4l2src device="$node" io-mode=mmap num-buffers=80 \
+    ! 'video/x-raw,format=NV12,width=2112,height=1568' \
+    ! jpegenc quality=95 ! multifilesink location="$tmp"
+[ -s "$tmp" ] || { echo "$port: empty JPEG" >&2; exit 1; }
+mv -fT -- "$tmp" "$out"
+printf '%s\n' "$out"
