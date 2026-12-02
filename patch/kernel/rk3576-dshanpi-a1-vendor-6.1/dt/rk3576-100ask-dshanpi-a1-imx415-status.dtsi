@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+
+&imx415_0 {
+	status = DSHANPI_A1_PERIPHERAL_STATUS;
+};
+
+&csi2_dphy3 {
+	status = DSHANPI_A1_PERIPHERAL_STATUS;
+};
+
+&mipi3_csi2 {
+	status = DSHANPI_A1_PERIPHERAL_STATUS;
+};
+
+&rkcif_mipi_lvds3 {
+	status = DSHANPI_A1_PERIPHERAL_STATUS;
+};
+
+&rkcif_mipi_lvds3_sditf {
+	status = DSHANPI_A1_PERIPHERAL_STATUS;
+};
+
+&rkisp_vir3 {
+	status = DSHANPI_A1_PERIPHERAL_STATUS;
+};

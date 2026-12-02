@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+
+&dsi { status = CM5_PERIPHERAL_STATUS; };
+&dsi_panel { status = CM5_PERIPHERAL_STATUS; };
+&dsi_in_vp1 { status = CM5_PERIPHERAL_STATUS; };
+&route_dsi { status = CM5_PERIPHERAL_STATUS; };
+&backlight { status = CM5_PERIPHERAL_STATUS; };
+&vcc3v3_lcd_n { status = CM5_PERIPHERAL_STATUS; };
+&pwm0_2ch_0 { status = CM5_PERIPHERAL_STATUS; };
+&gt911_cm5 { status = CM5_PERIPHERAL_STATUS; };

@@ -1,0 +1,2 @@
+# Keep the context marker before an empty or tab-indented line.
+010-disable-dshanpi-a1-optional-peripherals.patch whitespace=-blank-at-eol,-space-before-tab

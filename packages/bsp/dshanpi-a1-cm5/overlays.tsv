@@ -1,2 +1,6 @@
 # token|dtbo-basename|title|description|conflicts
 pcie1|dshanpi-a1-cm5-pcie1|PCIe1 模式|禁用共享 USB1 主机路径并启用 PCIe1；重启后生效|
+dshanpi-a1-cm5-ov13850-fpc4|dshanpi-a1-cm5-ov13850-fpc4|FPC4：OV13850 摄像头|启用 FPC4 上的摄像头，可与其他相机同时选择|
+dshanpi-a1-cm5-ov13850-fpc6|dshanpi-a1-cm5-ov13850-fpc6|FPC6：OV13850 摄像头|启用 FPC6 上的摄像头，可与其他相机同时选择|
+dshanpi-a1-cm5-ov13850-fpc7|dshanpi-a1-cm5-ov13850-fpc7|FPC7：OV13850 摄像头|启用 FPC7 上的摄像头，可与其他相机同时选择|
+dshanpi-a1-cm5-panel-1024x768|dshanpi-a1-cm5-panel-1024x768|1024×768 DSI 屏|同时启用屏幕、PWM 背光和 I²C9 上的 GT911 触摸|

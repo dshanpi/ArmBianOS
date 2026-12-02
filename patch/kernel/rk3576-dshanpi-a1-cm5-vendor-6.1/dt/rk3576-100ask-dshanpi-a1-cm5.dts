@@ -18,6 +18,15 @@
 #include "rk3576-100ask-a1-cm5-1024-768-mipi.dtsi"
 #include "rk3576-100ask-a1-cm5-base-v1.dtsi"
 
+/* Keep pluggable cameras and the DSI kit off unless selected at boot. */
+#define CM5_PERIPHERAL_STATUS "disabled"
+#include "rk3576-100ask-a1-cm5-ov13850-shared-status.dtsi"
+#include "rk3576-100ask-a1-cm5-ov13850-fpc4-status.dtsi"
+#include "rk3576-100ask-a1-cm5-ov13850-fpc6-status.dtsi"
+#include "rk3576-100ask-a1-cm5-ov13850-fpc7-status.dtsi"
+#include "rk3576-100ask-a1-cm5-panel-1024x768-status.dtsi"
+#undef CM5_PERIPHERAL_STATUS
+
 / {
 	model = "Rockchip RK3576 DshanPi A1 CM5 Board";
 	compatible = "dshanpi,dshanpi-a1-cm5", "rockchip,rk3576";

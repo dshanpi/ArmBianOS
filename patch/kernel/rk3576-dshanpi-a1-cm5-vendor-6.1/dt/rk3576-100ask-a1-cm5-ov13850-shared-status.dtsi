@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/* All three camera paths use the CIF and ISP backends. */
+
+&rkcif { status = CM5_PERIPHERAL_STATUS; };
+&rkcif_mmu { status = CM5_PERIPHERAL_STATUS; };
+&rkisp { status = CM5_PERIPHERAL_STATUS; };
+&rkisp_mmu { status = CM5_PERIPHERAL_STATUS; };

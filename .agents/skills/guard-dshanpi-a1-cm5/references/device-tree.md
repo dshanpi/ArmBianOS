@@ -14,7 +14,8 @@
 2. `rk3576-100ask-a1-cm5-common.dtsi`：CM5 通用电源、PMIC、存储、网络、USB、音频、SDIO 等。
 3. `rk3576-100ask-a1-cm5-ov13850-3cam.dtsi`：三路 OV13850 的 I2C、MIPI CSI、RKCIF/RKISP 数据链路。
 4. `rk3576-100ask-a1-cm5-1024-768-mipi.dtsi`：1024×768 DSI 屏、背光和旧版触摸描述。
-5. `rk3576-100ask-a1-cm5-base-v1.dtsi`：依据 2026-09-18 CM5 底板原理图做最终覆盖。
+5. `rk3576-100ask-a1-cm5-base-v1.dtsi`：依据 2026-09-18 CM5 底板原理图确定接线。
+6. 最后应用外设状态清单。基础 DTB 禁用三路 OV13850、相机 CIF/ISP 后端和 DSI 套件。
 
 最终 DTB 为 `rockchip/rk3576-100ask-dshanpi-a1-cm5.dtb`。板级配置通过独立的 `LINUXFAMILY=rk3576-dshanpi-a1-cm5` 和补丁层生成它，不会覆盖原 A1 的 `rk35xx` 内核包。
 
@@ -22,8 +23,8 @@
 
 - GT911：旧的 I2C4/GPIO4_C6 实例被禁用；CM5 使用 I2C9_M1、GPIO3_D0 中断、GPIO0_C1 复位。
 - AIC8800D80：SDIO 电源时序、GPIO4_B0 复位、固件路径、三个 DKMS 模块及 UART7 蓝牙配置。
-- 三路 OV13850：I2C2/FPC4、I2C3/FPC6、I2C5/FPC7，分别接入 DCPHY0、DPHY1、DPHY4，再进入 MIPI0/1/3、RKCIF 和 RKISP。
-- 显示：四 lane MIPI DSI，1024×768，PWM0 背光。
+- 三路 OV13850 可独立选择：I2C2/FPC4、I2C3/FPC6、I2C5/FPC7。各路 overlay 启用本路和共用的 CIF/ISP 后端。
+- 1024×768 DSI 套件的 overlay 同时启用四 lane MIPI 屏、PWM0 背光和 I²C9 的 GT911。
 - 音频：ES8388 耳机/扬声器/双麦路由，GPIO4_B5 插拔检测，GPIO4_B4 模拟开关门控；释放 GPIO1_D0 给 SAI2。
 - USB/PCIe：默认启用 USB2 OTG1 hub 路径并禁用 PCIe1，两者不可同时启用；PCIe0 保留。
 - DT overlay：`dshanpi-a1-cm5-pcie1.dtbo` 可显式禁用 USB1 完整路径并启用 PCIe1；基础 DTB 始终保持已验证的 USB1 默认状态。
@@ -44,6 +45,9 @@
 
 ### 验证
 
+三路 OV13850 的节点仍在基础 DTB 中，`status` 应为 `disabled`。逐个应用相机 overlay 后，只有对应传感器和链路应开启。
+单独应用屏幕 overlay 时，检查 I²C9 的 GT911 已开启，I²C4 的旧节点仍关闭。
+
 运行 source gate、完整构建和只读镜像检查。至少确认最终 DTB 可反编译、存在 3 个 `ovti,ov13850` 节点、包含 `wifi_chip_type = "aic8800"`。具体总线/引脚变更还要用 `dtc` 或 `fdtget` 检查节点数量、`status`、pinctrl、IRQ/reset、地址以及同总线其他设备；通用镜像脚本不会推断某次改线是否正确。最后在真机逐项测试启动、显示/触摸、三摄、无线、USB/PCIe、音频和风扇。
 
 ## English
@@ -53,6 +57,8 @@
 The kernel entry point is `rk3576-100ask-dshanpi-a1-cm5.dts` in the dedicated CM5 kernel patch layer. It includes, in order, the RK3576 SoC DTSI, CM5 common hardware, the three-camera graph, the 1024×768 panel, and the base-v1 schematic overrides. Later includes intentionally override earlier properties. The result is `rockchip/rk3576-100ask-dshanpi-a1-cm5.dtb` in the isolated `rk3576-dshanpi-a1-cm5` kernel namespace.
 
 The base-v1 overrides move GT911 from I2C4 to I2C9_M1, remove the inherited HDMI GPIO conflict with SDIO D2, correct USB/PCIe selection, release SAI2 from an invalid PCIe regulator, and apply CM5 audio routing. The camera layer connects three two-lane OV13850 sensors on I2C2/I2C3/I2C5 through DCPHY0/DPHY1/DPHY4 to MIPI CSI0/1/3, RKCIF, and RKISP.
+
+The final status includes disable the optional cameras and DSI kit. See the [accessory guide](../../../../docs/dshanpi-accessory-overlays.md) for selection and rollback.
 
 Place SoC-independent carrier differences in `base-v1`, camera graph changes in `ov13850-3cam`, and reusable module hardware in `common`. Keep endpoint pairs, lanes, clocks, power supplies, pinctrl, reset/power-down polarity, and I2C addresses consistent. Maintain the minimal U-Boot DTS separately, and select it only through the CM5 board's temporary-config hook.
 

@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "rockchip,rk3576-dshanpi-a1", "rockchip,rk3576";
+};
+
+#define DSHANPI_A1_PERIPHERAL_STATUS "okay"
+#include "../rk3576-100ask-dshanpi-a1-panel-1024x768-status.dtsi"

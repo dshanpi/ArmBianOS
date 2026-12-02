@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+
+&ov13850_0 { status = CM5_PERIPHERAL_STATUS; };
+&csi2_dcphy0 { status = CM5_PERIPHERAL_STATUS; };
+&mipi0_csi2 { status = CM5_PERIPHERAL_STATUS; };
+&rkcif_mipi_lvds { status = CM5_PERIPHERAL_STATUS; };
+&rkcif_mipi_lvds_sditf { status = CM5_PERIPHERAL_STATUS; };
+&rkisp_vir0 { status = CM5_PERIPHERAL_STATUS; };

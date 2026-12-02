@@ -1,0 +1,14 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: FantasyGmm <16450052+FantasyGmm@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 00:00:00 +0800
+Subject: [PATCH] arm64: dts: rockchip: register DShanPI A1 accessory overlays
+
+---
+diff --git a/arch/arm64/boot/dts/rockchip/overlay/Makefile b/arch/arm64/boot/dts/rockchip/overlay/Makefile
+--- a/arch/arm64/boot/dts/rockchip/overlay/Makefile
++++ b/arch/arm64/boot/dts/rockchip/overlay/Makefile
+@@ -1,2 +1,4 @@
+ # SPDX-License-Identifier: GPL-2.0
++dtbo-$(CONFIG_ARCH_ROCKCHIP) += dshanpi-a1-imx415.dtbo
++dtbo-$(CONFIG_ARCH_ROCKCHIP) += dshanpi-a1-panel-1024x768.dtbo
+ dtbo-$(CONFIG_ARCH_ROCKCHIP) += \

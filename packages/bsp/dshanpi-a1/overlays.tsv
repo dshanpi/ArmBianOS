@@ -1,1 +1,3 @@
 # token|dtbo-basename|title|description|conflicts
+dshanpi-a1-imx415|dshanpi-a1-imx415|IMX415 摄像头|启用 CSI 摄像头；板载 HDMI 输入不需要此选项|
+dshanpi-a1-panel-1024x768|dshanpi-a1-panel-1024x768|1024×768 DSI 屏|同时启用屏幕、PWM 背光和 GT911 触摸|
