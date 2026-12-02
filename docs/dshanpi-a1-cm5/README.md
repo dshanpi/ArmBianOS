@@ -30,7 +30,8 @@ patch/kernel/rk3576-dshanpi-a1-cm5-vendor-6.1/dt/rk3576-100ask-dshanpi-a1-cm5.dt
 2. `rk3576-100ask-a1-cm5-common.dtsi`：CM5 通用硬件，包括电源、PMIC、存储、网络、USB、音频和 SDIO 等。
 3. `rk3576-100ask-a1-cm5-ov13850-3cam.dtsi`：三路 OV13850 的 I2C、MIPI CSI、RKCIF 和 RKISP 数据链路。
 4. `rk3576-100ask-a1-cm5-1024-768-mipi.dtsi`：1024×768 MIPI DSI 屏幕、PWM 背光及旧版触摸描述。
-5. `rk3576-100ask-a1-cm5-base-v1.dtsi`：CM5 底板最终覆盖层；触摸、USB/PCIe 复用、音频路由以及底板 GPIO 差异通常在这里修改。
+5. `rk3576-100ask-a1-cm5-base-v1.dtsi`：CM5 底板接线。触摸、USB/PCIe 复用、音频路由和底板 GPIO 在这里定义。
+6. `*-status.dtsi`：默认禁用三路相机和 DSI 套件。每个 overlay 只恢复所选外设及其依赖。
 
 编译生成的内核 DTB 是：
 
@@ -58,6 +59,9 @@ patch/u-boot/legacy/u-boot-radxa-rk35xx/board_dshanpi-a1-cm5/u-boot-add-dshanpi-
 `dshanpi-a1-cm5-pcie1.dtbo` 会禁用 USB1 DWC3/PHY 路径并启用 PCIe1，使用
 `dspi-config overlay enable pcie1` 管理。DTBO 由内核设备树构建产生，overlay
 清单由 CM5 BSP 安装，不能直接用多个完整 DTB 替换基础板级设备树。
+
+按接线分别选择 FPC4、FPC6、FPC7 的 OV13850 和 1024×768 DSI 套件。
+屏幕、背光与触摸共用一个开关。启用、升级及回退步骤见[外设指南](../dshanpi-accessory-overlays.md)。
 
 更详细的节点和修改原则见 [设备树参考](../../.agents/skills/guard-dshanpi-a1-cm5/references/device-tree.md)，文件职责和安全边界见 [修改地图](../../.agents/skills/guard-dshanpi-a1-cm5/references/change-map.md)。
 
@@ -120,11 +124,11 @@ sudo .agents/skills/guard-dshanpi-a1-cm5/scripts/inspect-cm5-image.sh \
 
 ### Device-tree files and edit locations
 
-The main kernel device tree is `patch/kernel/rk3576-dshanpi-a1-cm5-vendor-6.1/dt/rk3576-100ask-dshanpi-a1-cm5.dts`. It includes `rk3576.dtsi`, the CM5 common hardware layer, the three-OV13850 camera graph, the 1024×768 MIPI panel layer, and finally the base-v1 carrier overrides. Preserve this order because later includes intentionally override earlier definitions.
+The main kernel device tree is `patch/kernel/rk3576-dshanpi-a1-cm5-vendor-6.1/dt/rk3576-100ask-dshanpi-a1-cm5.dts`. It includes the RK3576 and CM5 hardware, camera graph, MIPI panel, and base-v1 carrier wiring. The final status includes disable the cameras and DSI kit. Select accessories by connector using the [overlay guide](../dshanpi-accessory-overlays.md).
 
 The resulting DTB is `/boot/dtb/rockchip/rk3576-100ask-dshanpi-a1-cm5.dtb`, selected by `BOOT_FDT_FILE` in `config/boards/dshanpi-a1-cm5.csc`. U-Boot uses the separate minimal patch under `patch/u-boot/legacy/u-boot-radxa-rk35xx/board_dshanpi-a1-cm5/`. Normal Linux peripheral and pin-routing changes belong in the kernel DTS/DTSI; only hardware required during boot should be added to the U-Boot tree.
 
-The CM5 port is intentionally isolated from the original A1. Its board file selects a CM5-specific DTB, kernel package family, kernel patch layer, and U-Boot patch layer. The kernel DTS combines the RK3576 SoC, common module/carrier hardware, three OV13850 pipelines, the MIPI panel, and final base-v1 schematic overrides. The shared A1 U-Boot defconfig remains unchanged; a CM5-only hook updates the temporary build configuration.
+The CM5 board file selects its own DTB, kernel package family, and kernel and U-Boot patch layers. The shared A1 U-Boot defconfig remains unchanged; a CM5-only hook updates the temporary build configuration.
 
 Run the source gate before editing, build with `BOARD=dshanpi-a1-cm5 BRANCH=vendor RELEASE=noble`, and use a unique `REVISION` for publishable packages. Official builds receive exact prebuilt dspi-config, repository-client, and release-meta packages from `dshanpi-build`. Verify the checksum and inspect the raw image read-only with `inspect-cm5-image.sh`; then complete the physical-board test matrix.
 

@@ -23,6 +23,7 @@ sudo dspi-config overlay enable dshanpi-a1-cm5-ov13850-fpc6
 只选实际接线的接口。需要屏幕或其他相机时，分别启用相应 token，再重启一次。
 关闭外设用 `sudo dspi-config overlay disable <token>`，重启生效。
 原 CM5 `pcie1` 选项仍用于切换 USB1/PCIe1，与屏幕和摄像头无关。
+旧 CM5 系统若保留 `overlay_prefix=rk35xx`，新版 DTB 包也提供对应文件；升级后无需修改此前缀。
 
 **没有 dspi-config 的开发镜像：**先确认本板 DTBO 位于 `/boot/dtb/rockchip/overlay/`。
 备份 `/boot/armbianEnv.txt`，将完整 token 追加到已有的 `overlays=` 行，以空格分隔。保留原有选项；没有该行才新建。

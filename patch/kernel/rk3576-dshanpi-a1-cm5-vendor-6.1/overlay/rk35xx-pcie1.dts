@@ -1,0 +1,4 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+
+/* Keep overlays=pcie1 working with the legacy rk35xx prefix. */
+#include "dshanpi-a1-cm5-pcie1.dts"
