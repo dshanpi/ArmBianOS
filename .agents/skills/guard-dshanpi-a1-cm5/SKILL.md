@@ -25,7 +25,7 @@ Maintain the CM5 variant without changing the original A1 implementation. Treat 
 ## Preserve isolation
 
 - Keep baseline `9a3ce1500ea7d149dabd64247afea21cde920ed9` and the four protected original-A1 paths enforced by the gate unchanged unless the user explicitly expands scope after reviewing the proposed diff.
-- After the rebase to `v26.11.0-trunk.140`, check ancestry against `347cd0f1f7c522cf69e3e19bd3fdc09fa9e8a6f2`.
+- After the rebase to `v26.11.0-trunk.151`, check ancestry against `286cc6319614eb4ed7fc2553811762c63a6bc018`.
 - The four protected files match the original baseline byte-for-byte.
 - Put CM5 behavior under `dshanpi-a1-cm5`, DTB `rk3576-100ask-dshanpi-a1-cm5`, kernel namespace `rk3576-dshanpi-a1-cm5`, and its dedicated kernel/U-Boot patch layers.
 - Reuse the shared A1 U-Boot defconfig only through the CM5 board hook that edits the temporary `.config`; never edit the shared defconfig for CM5 selection.
